@@ -109,7 +109,11 @@ namespace Mix.Games.Tray.Runner
 
 		public void SubtractGroundedCount()
 		{
-			groundCollisions--;
+			// Exit events from colliders disabled on death arrive after the count was reset to 0.
+			if (groundCollisions > 0)
+			{
+				groundCollisions--;
+			}
 		}
 
 		public void SetJump(bool onOrOff)
