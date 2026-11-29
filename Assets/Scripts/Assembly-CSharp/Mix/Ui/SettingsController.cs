@@ -606,8 +606,11 @@ namespace Mix.Ui
 		{
 			if (!MonoSingleton<PushNotifications>.Instance.IsDeviceNotificationEnabled())
 			{
-				PreMessagePanel preMessagePanel = (PreMessagePanel)Singleton<PanelManager>.Instance.ShowPanel(Panels.PUSH_SETTING_MESSAGE);
-				preMessagePanel.Setup();
+				if (PushNotifications.ShowsPushPopup)
+				{
+					PreMessagePanel preMessagePanel = (PreMessagePanel)Singleton<PanelManager>.Instance.ShowPanel(Panels.PUSH_SETTING_MESSAGE);
+					preMessagePanel.Setup();
+				}
 				pushToggle.onValueChanged.RemoveListener(pushListener);
 				aToggle.isOn = false;
 				pushToggle.onValueChanged.AddListener(pushListener);

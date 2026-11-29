@@ -41,6 +41,15 @@ namespace Mix
 
 		private int pushNotificationSettingRetries;
 
+		// Desktop builds have no push notifications, so nothing to ask about.
+		public static bool ShowsPushPopup
+		{
+			get
+			{
+				return UnityEngine.Application.isMobilePlatform;
+			}
+		}
+
 		public bool HaveShownPushPrePopup
 		{
 			get

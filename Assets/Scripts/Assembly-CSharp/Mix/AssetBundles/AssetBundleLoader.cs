@@ -35,7 +35,13 @@ namespace Mix.AssetBundles
 				loadPath = bundleData.StreamingAssetsPath;
 			}
 			Singleton<ThreadFramerateThrottler>.Instance.EnterThrottlingSection();
-			using (UnityWebRequest www = UnityWebRequestAssetBundle.GetAssetBundle(loadPath, Hash128.Compute(version.ToString())))
+			// Bundles shipped with the game are read directly. Unity's cache only
+			// knows a bundle by name and manifest version, and the version doesn't
+			// change when bundles are rebuilt, so it kept serving old copies (even
+			// another platform's). Only downloads are cached.
+			using (UnityWebRequest www = bundleData.ForceStreamingAssetsLoad
+				? UnityWebRequestAssetBundle.GetAssetBundle(loadPath)
+				: UnityWebRequestAssetBundle.GetAssetBundle(loadPath, Hash128.Compute(version.ToString())))
 			{
 				www.SendWebRequest();
 				while (!www.isDone)

@@ -133,9 +133,12 @@ namespace Mix.Ui
 			{
 				MonoSingleton<PushNotifications>.Instance.HaveShownPushPrePopup = true;
 				MonoSingleton<PushNotifications>.Instance.ToggleRegister(true, true);
-				PreMessagePanel preMessagePanel = (PreMessagePanel)Singleton<PanelManager>.Instance.ShowPanel(Panels.PUSH_SETTING_MESSAGE);
-				preMessagePanel.Setup(true);
-				Analytics.LogShowPushNotificationPopup();
+				if (PushNotifications.ShowsPushPopup)
+				{
+					PreMessagePanel preMessagePanel = (PreMessagePanel)Singleton<PanelManager>.Instance.ShowPanel(Panels.PUSH_SETTING_MESSAGE);
+					preMessagePanel.Setup(true);
+					Analytics.LogShowPushNotificationPopup();
+				}
 			}
 			if (startConversation)
 			{
