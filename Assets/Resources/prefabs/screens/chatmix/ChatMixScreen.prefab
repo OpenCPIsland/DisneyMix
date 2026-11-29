@@ -3191,7 +3191,7 @@ MonoBehaviour:
     type: 3}
   HighlightedNickname: {fileID: 1475461462706331}
   Title: {fileID: 114739711438642026}
-  NativeInput: {fileID: 0}
+  NativeInput: {fileID: 6096565253363933056}
   Scroller: {fileID: 114331223870107573}
 --- !u!95 &95192607187805309
 Animator:
@@ -16339,7 +16339,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: -0, z: -0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -24.159973, y: -20}
+  m_AnchoredPosition: {x: -24.159912, y: -20}
   m_SizeDelta: {x: 30, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &222445167417306967
@@ -52849,7 +52849,7 @@ MonoBehaviour:
   m_Interactable: 1
   m_TargetGraphic: {fileID: 0}
   m_TextComponent: {fileID: 114315327072032049}
-  m_Placeholder: {fileID: 114315327072032049}
+  m_Placeholder: {fileID: 0}
   m_ContentType: 0
   m_InputType: 0
   m_AsteriskChar: 42
