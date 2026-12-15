@@ -34,11 +34,11 @@ namespace Disney.Native
 			}
 		}
 
-		protected override void Update(AccessibilitySettings aItem)
+		protected override void Update(AccessibilitySettings aItem, int aId)
 		{
 			AccessibilitySettings component = aItem.GetComponent<AccessibilitySettings>();
 			Rect rectInPhysicalScreenSpace = Util.GetRectInPhysicalScreenSpace(aItem.GetComponent<RectTransform>());
-			MonoSingleton<NativeAccessiblityManager>.Instance.Native.UpdateView(aItem.GetInstanceID(), rectInPhysicalScreenSpace, GetTokenText(component));
+			MonoSingleton<NativeAccessiblityManager>.Instance.Native.UpdateView(aId, rectInPhysicalScreenSpace, GetTokenText(component));
 		}
 
 		protected override void Remove(int aId)

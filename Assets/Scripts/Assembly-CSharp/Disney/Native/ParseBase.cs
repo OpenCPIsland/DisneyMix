@@ -5,6 +5,28 @@ using UnityEngine.UI;
 
 namespace Disney.Native
 {
+	// Hands out the int ids the native accessibility layer expects.
+	// Kept outside the generic class so every ParseBase<T> shares one id space,
+	// the same way GetInstanceID() values used to be unique across all of them.
+	internal static class AccessibilityViewIds
+	{
+		private static readonly Dictionary<EntityId, int> s_Ids = new Dictionary<EntityId, int>();
+
+		private static int s_Next = 1;
+
+		public static int Get(Object aObj)
+		{
+			EntityId entityId = aObj.GetEntityId();
+			int value;
+			if (!s_Ids.TryGetValue(entityId, out value))
+			{
+				value = s_Next++;
+				s_Ids.Add(entityId, value);
+			}
+			return value;
+		}
+	}
+
 	public class ParseBase<T>
 	{
 		protected IAccessibilityLocalization localization;
@@ -82,13 +104,13 @@ namespace Disney.Native
 					{
 						continue;
 					}
-					int instanceID = obj.GetInstanceID();
+					int instanceID = AccessibilityViewIds.Get(obj);
 					if (MonoSingleton<NativeAccessiblityManager>.Instance.HiddenScrollItemIds.IndexOf(component) <= -1)
 					{
 						list.Add(instanceID);
 						if (items.ContainsKey(instanceID))
 						{
-							Update(val);
+							Update(val, instanceID);
 							continue;
 						}
 						Add(val, instanceID, component.VoiceOnly);
@@ -131,11 +153,11 @@ namespace Disney.Native
 			}
 		}
 
-		protected virtual void Update(T aItem)
+		protected virtual void Update(T aItem, int aId)
 		{
 			AccessibilitySettings component = GetGameobject(aItem).GetComponent<AccessibilitySettings>();
 			Rect rectInPhysicalScreenSpace = Util.GetRectInPhysicalScreenSpace(GetGameobject(aItem).GetComponent<RectTransform>());
-			MonoSingleton<NativeAccessiblityManager>.Instance.Native.UpdateView(GetGameobject(aItem).GetInstanceID(), rectInPhysicalScreenSpace, GetTokenText(component));
+			MonoSingleton<NativeAccessiblityManager>.Instance.Native.UpdateView(aId, rectInPhysicalScreenSpace, GetTokenText(component));
 		}
 
 		protected virtual void Remove(int aId)

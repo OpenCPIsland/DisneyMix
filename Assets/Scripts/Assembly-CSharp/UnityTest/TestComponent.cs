@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using UnityEngine;
+using UnityEngine.Assemblies;
 using UnityEngine.SceneManagement;
 
 namespace UnityTest
@@ -201,8 +202,7 @@ namespace UnityTest
 
 		private static Type GetTypeByName(string className)
 		{
-			return AppDomain.CurrentDomain.GetAssemblies().SelectMany((Assembly a) => a.GetTypes()).FirstOrDefault((Type type) => type.Name == className);
-		}
+return CurrentAssemblies.GetLoadedAssemblies().SelectMany((Assembly a) => a.GetTypes()).FirstOrDefault((Type type) => type.Name == className);		}
 
 		public void OnValidate()
 		{
@@ -239,7 +239,7 @@ namespace UnityTest
 			int num = base.gameObject.name.CompareTo(obj.gameObject.name);
 			if (num == 0)
 			{
-				num = base.gameObject.GetInstanceID().CompareTo(obj.gameObject.GetInstanceID());
+				num = string.CompareOrdinal(base.gameObject.GetEntityId().ToString(), obj.gameObject.GetEntityId().ToString());
 			}
 			return num;
 		}
@@ -380,7 +380,7 @@ namespace UnityTest
 
 		public static IEnumerable<Type> GetTypesWithHelpAttribute(string sceneName)
 		{
-			Assembly[] assemblies = AppDomain.CurrentDomain.GetAssemblies();
+			Assembly[] assemblies = CurrentAssemblies.GetLoadedAssemblies().ToArray();
 			foreach (Assembly assembly in assemblies)
 			{
 				Type[] types = null;

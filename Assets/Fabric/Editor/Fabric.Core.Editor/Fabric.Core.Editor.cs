@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -17,6 +18,7 @@ using UnityEditor.Callbacks;
 using UnityEditor.SceneManagement;
 using UnityEditorInternal;
 using UnityEngine;
+using UnityEngine.Assemblies;
 using UnityEngine.Audio;
 using UnityEngine.Networking;
 using UnityEngine.SceneManagement;
@@ -935,7 +937,7 @@ namespace Fabric
 	{
 		private class ComponentIconType
 		{
-			public Dictionary<int, Component> components = new Dictionary<int, Component>();
+			public Dictionary<EntityId, Component> components = new Dictionary<EntityId, Component>();
 
 			public Texture2D icon;
 
@@ -962,7 +964,8 @@ namespace Fabric
 			}
 			EditorApplication.hierarchyChanged -= Update;
 			EditorApplication.hierarchyChanged += Update;
-			EditorApplication.hierarchyWindowItemOnGUI = (EditorApplication.HierarchyWindowItemCallback)Delegate.Combine(EditorApplication.hierarchyWindowItemOnGUI, new EditorApplication.HierarchyWindowItemCallback(HierarchyItem));
+			EditorApplication.hierarchyWindowItemByEntityIdOnGUI -= HierarchyItem;
+			EditorApplication.hierarchyWindowItemByEntityIdOnGUI += HierarchyItem;
 		}
 
 		private static void Update()
@@ -977,15 +980,15 @@ namespace Fabric
 			{
 				for (int j = 0; j < componentIconTypes.Count; j++)
 				{
-					if (componentIconTypes[j].type == component.GetType() && !componentIconTypes[j].components.ContainsKey(component.gameObject.GetInstanceID()))
+					if (componentIconTypes[j].type == component.GetType() && !componentIconTypes[j].components.ContainsKey(component.gameObject.GetEntityId()))
 					{
-						componentIconTypes[j].components.Add(component.gameObject.GetInstanceID(), component);
+						componentIconTypes[j].components.Add(component.gameObject.GetEntityId(), component);
 					}
 				}
 			}
 		}
 
-		private static void HierarchyItem(int instanceID, Rect selectionRect)
+		private static void HierarchyItem(EntityId instanceID, Rect selectionRect)
 		{
 			if (FabricManager.IsInitialised() && !FabricEditorData.GetData()._enableHiearchyIcons)
 			{
@@ -1663,7 +1666,7 @@ namespace Fabric
 				GUILayout.Label("Pitch: " + component.UpdateContext._pitch);
 				GUILayout.Label("Pitch offset: " + component.PitchOffset);
 				GUILayout.Label("Pan2D offset: " + component.Pan2dOffset);
-				GUILayout.Label("InstanceID: " + component.gameObject.GetInstanceID());
+				GUILayout.Label("EntityID: " + component.gameObject.GetEntityId());
 				if (component.GetType() != typeof(AudioComponent))
 				{
 					GUILayout.Space(5f);
@@ -5434,7 +5437,8 @@ namespace Fabric
 			EditorApplication.projectChanged += HierarchyChanged;
 			EditorApplication.hierarchyChanged -= HierarchyChanged;
 			EditorApplication.hierarchyChanged += HierarchyChanged;
-			EditorApplication.hierarchyWindowItemOnGUI = (EditorApplication.HierarchyWindowItemCallback)Delegate.Combine(EditorApplication.hierarchyWindowItemOnGUI, new EditorApplication.HierarchyWindowItemCallback(HierarchyChanged));
+			EditorApplication.hierarchyWindowItemByEntityIdOnGUI -= HierarchyChanged;
+			EditorApplication.hierarchyWindowItemByEntityIdOnGUI += HierarchyChanged;
 			EditorApplication.update = (EditorApplication.CallbackFunction)Delegate.Combine(EditorApplication.update, new EditorApplication.CallbackFunction(Update));
 		}
 
@@ -5464,7 +5468,7 @@ namespace Fabric
 			}
 		}
 
-		private static void HierarchyChanged(int instanceID, Rect selectionRect)
+		private static void HierarchyChanged(EntityId instanceID, Rect selectionRect)
 		{
 			if (EditorApplication.isPlaying && FabricManager.IsInitialised() && FabricEditorData.GetData()._playmodePersistance)
 			{
@@ -5521,15 +5525,13 @@ namespace Fabric
 	{
 		private static GameObject _gameObject;
 
-		private static Dictionary<int, List<CachedComponent>> _cachedGameObjects = new Dictionary<int, List<CachedComponent>>();
+		private static Dictionary<EntityId, List<CachedComponent>> _cachedGameObjects = new Dictionary<EntityId, List<CachedComponent>>();
 
 		public static void ApplyChanges()
 		{
-			foreach (KeyValuePair<int, List<CachedComponent>> cachedGameObject in _cachedGameObjects)
+			foreach (KeyValuePair<EntityId, List<CachedComponent>> cachedGameObject in _cachedGameObjects)
 			{
-				#pragma warning disable CS0618
-				GameObject gameObject = EditorUtility.InstanceIDToObject(cachedGameObject.Key) as GameObject;
-				#pragma warning restore CS0618
+				GameObject gameObject = EditorUtility.EntityIdToObject(cachedGameObject.Key) as GameObject;
 				if (!(gameObject != null))
 				{
 					continue;
@@ -5584,7 +5586,7 @@ namespace Fabric
 			{
 				return;
 			}
-			int instanceID = gameObject.GetInstanceID();
+			EntityId instanceID = gameObject.GetEntityId();
 			UnityEngine.Component[] components = gameObject.GetComponents(typeof(UnityEngine.Component));
 			if (_cachedGameObjects.ContainsKey(instanceID))
 			{
@@ -8749,7 +8751,7 @@ namespace Fabric
 	{
 		private class DeserializeFromXmlHelper
 		{
-			private readonly Dictionary<int, UnityEngine.Object> _indexTable = new Dictionary<int, UnityEngine.Object>();
+			private readonly Dictionary<string, UnityEngine.Object> _indexTable = new Dictionary<string, UnityEngine.Object>();
 
 			public static void DeserializeGameObject(XmlDocument xml, GameObject gameObject)
 			{
@@ -8767,7 +8769,7 @@ namespace Fabric
 			private void CreateObjects(XmlElement xmlElement, GameObject gameObject)
 			{
 				string value = xmlElement.Attributes["name"].Value;
-				int key = int.Parse(xmlElement.Attributes["id"].Value);
+				string key = xmlElement.Attributes["id"].Value;
 				gameObject.name = value;
 				_indexTable[key] = gameObject;
 				for (int i = 0; i < xmlElement.ChildNodes.Count; i++)
@@ -8776,7 +8778,7 @@ namespace Fabric
 					{
 						XmlElement xmlElement2 = (XmlElement)xmlElement.ChildNodes[i];
 						string value2 = xmlElement2.Attributes["type"].Value;
-						int key2 = int.Parse(xmlElement2.Attributes["id"].Value);
+						string key2 = xmlElement2.Attributes["id"].Value;
 						UnityEngine.Component value3 = gameObject.AddComponent(FindTypeByName(value2));
 						_indexTable[key2] = value3;
 					}
@@ -8894,7 +8896,7 @@ namespace Fabric
 					if (xmlElement.ChildNodes[i].NodeType == XmlNodeType.Element && !(xmlElement.ChildNodes[i].Name != "Component"))
 					{
 						XmlElement xmlElement2 = (XmlElement)xmlElement.ChildNodes[i];
-						int key = int.Parse(xmlElement2.Attributes["id"].Value);
+						string key = xmlElement2.Attributes["id"].Value;
 						UnityEngine.Component component = _indexTable[key] as UnityEngine.Component;
 						DeserializeComponent(xmlElement2, component);
 					}
@@ -8979,7 +8981,7 @@ namespace Fabric
 						}
 						case "object-id":
 						{
-							UnityEngine.Object value2 = _indexTable[int.Parse(innerText)];
+							UnityEngine.Object value2 = _indexTable[innerText];
 							item.SetValue(value2);
 							break;
 						}
@@ -9114,7 +9116,7 @@ namespace Fabric
 
 		private static Type FindTypeByName(string typeName)
 		{
-			Assembly[] assemblies = AppDomain.CurrentDomain.GetAssemblies();
+			Assembly[] assemblies = CurrentAssemblies.GetLoadedAssemblies().ToArray();
 			foreach (Assembly assembly in assemblies)
 			{
 				Type type = assembly.GetType(typeName);
@@ -9286,7 +9288,7 @@ namespace Fabric
 					}
 					else
 					{
-						xml.Add($"{indent}<{name} type=\"object-id\">{obj.GetInstanceID()}</{name}>");
+						xml.Add($"{indent}<{name} type=\"object-id\">{obj.GetEntityId()}</{name}>");
 					}
 				}
 				else if (value is AnimationCurve)
@@ -9366,7 +9368,7 @@ namespace Fabric
 
 		private static void SerializeGameObjectToXml(List<string> xml, GameObject gameObject, bool recurse = true, string indent = "")
 		{
-			xml.Add($"{indent}<GameObject id=\"{gameObject.GetInstanceID()}\" name=\"{gameObject.name}\">");
+			xml.Add($"{indent}<GameObject id=\"{gameObject.GetEntityId()}\" name=\"{gameObject.name}\">");
 			UnityEngine.Component[] components = gameObject.GetComponents<UnityEngine.Component>();
 			foreach (UnityEngine.Component component in components)
 			{
@@ -9387,7 +9389,7 @@ namespace Fabric
 
 		private static void SerializeComponentToXml(List<string> xml, UnityEngine.Component component, string indent = "")
 		{
-			xml.Add($"{indent}<Component type=\"{component.GetType()}\" id=\"{component.GetInstanceID()}\">");
+			xml.Add($"{indent}<Component type=\"{component.GetType()}\" id=\"{component.GetEntityId()}\">");
 			FieldDictEntry fieldDictEntry = new FieldDictEntry();
 			foreach (Serialization.IField item in Serialization.EnumerateFields(component))
 			{
